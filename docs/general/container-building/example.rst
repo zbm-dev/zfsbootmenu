@@ -139,7 +139,7 @@ network stack, which can be accomplished by running
 
 .. code-block::
 
-  echo "RUTNIME_ARGS+=( --net=host )" >> /etc/zfsbootmenu/zbm-builder.conf
+  echo "RUNTIME_ARGS+=( --net=host )" >> /etc/zfsbootmenu/zbm-builder.conf
 
 Adding Remote Access Capabilities
 ---------------------------------
