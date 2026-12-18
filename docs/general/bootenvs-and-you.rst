@@ -16,7 +16,7 @@ possible. When looking for Linux kernels to boot, the *only* requirements are th
    *never* touched by ZFSBootMenu.
 
 3. At least one of the scanned ZFS filesystems contains a ``/boot`` subdirectory that contains at least one paired
-   kernel and initramfs.
+   kernel and initramfs or a Unified Kernel Image (UKI) with an embedded initramfs.
 
 ZFSBootMenu will present a list of all ZFS filesystems that satisfy these constraints. Additionally, if any filesystem
 provides more than one paired kernel and initramfs, it is possible to choose which kernel will be loaded should that
@@ -29,7 +29,15 @@ Finding Kernels
 Although it may be possible to compile a kernel with built-in ZFS support that would be capable of booting from a ZFS
 root without an initramfs, this is not standard practice and would require considerable expertise. Consequently,
 ZFSBootMenu requires that a kernel be matched with an initramfs image before it will attempt to boot the kernel.
-ZFSBootMenu tries hard to identify matched pairs of kernels and initramfs images as installed by a wide range of Linux
+When ``kexec --help`` lists the ``uki`` image type, ZFSBootMenu also looks for Unified Kernel Images in
+``/boot/EFI/Linux/*.efi`` on the scanned ZFS filesystem. An image stored only on a separately mounted EFI System
+Partition is not part of the boot environment or its snapshots. The image must contain both ``.linux`` and
+``.initrd`` sections. Loading requires the ``kexec_file_load`` system call.
+
+This boots the embedded kernel and initramfs, not the EFI stub. Configure the kernel command line in ZFSBootMenu
+rather than relying on the UKI's ``.cmdline`` section. This lets a clone boot with its own root dataset.
+
+For separate files, ZFSBootMenu tries to identify matched pairs of kernels and initramfs images as installed by Linux
 distributions. As noted above, kernel and initramfs pairs are required to reside in a ``/boot`` subdirectory of ZFS
 filesystem scanned by ZFSBootMenu. The kernel must begin with one of the following prefixes:
 

@@ -420,12 +420,20 @@ kexec_kernel() {
     zdebug "no devicetree property set"
   fi
 
+  # kexec-tools extracts the UKI's embedded initrd in file syscall mode.
+  # Keep using the selected BE's command line, including its root dataset.
+  local -a load_args
+  if [ "${initramfs}" = "-" ]; then
+    load_args=( -s -l "${mnt}${kernel}" --type=uki )
+  else
+    load_args=( -a -l "${mnt}${kernel}" --initrd="${mnt}${initramfs}" )
+  fi
+
   load_success=
 
   # shellcheck disable=SC2034
   for try in 1 2 ; do
-    if output="$( kexec -a -l "${mnt}${kernel}" \
-          --initrd="${mnt}${initramfs}" \
+    if output="$( kexec "${load_args[@]}" \
           ${dtb_file:+--dtb="${dtb_file}"} \
           --command-line="${root_prefix}${fs} \
           ${cli_args}" 2>&1 )"
@@ -910,7 +918,10 @@ find_be_kernels() {
     kpath="${kpath#"${mnt}"}"
     kpath="/${kpath#/}"
 
-    if ipath="$( find_be_initramfs "${mnt}${kpath}" )"; then
+    if [[ "${kpath}" == /boot/EFI/Linux/*.efi ]]; then
+      # Preserve the three-field kernel record for an embedded initrd.
+      printf "%s\t%s\t-\n" "${fs}" "${kpath}" >> "${kernel_records}"
+    elif ipath="$( find_be_initramfs "${mnt}${kpath}" )"; then
       zdebug "found kernel: ${mnt}${kpath}, initramfs ${mnt}${ipath}"
       ipath="${ipath#"${mnt}"}"
       ipath="/${ipath#/}"
@@ -925,6 +936,17 @@ find_be_kernels() {
       fi
     fi
   done <<<"$(
+    # Probe the loader rather than assuming a particular kexec-tools version.
+    # Screen out unrelated EFI applications; kexec validates the image.
+    if [ -d "${mnt}/boot/EFI/Linux" ] && kexec --help 2>&1 | grep -x 'uki' >/dev/null; then
+      for k in "${mnt}/boot/EFI/Linux/"*.efi; do
+        [ -f "${k}" ] && [ ! -L "${k}" ] || continue
+        [ "$( head -c 2 "${k}" )" = "MZ" ] || continue
+        head -c 4096 "${k}" | grep -aF '.linux' >/dev/null || continue
+        head -c 4096 "${k}" | grep -aF '.initrd' >/dev/null || continue
+        printf '%s\n' "${k}"
+      done
+    fi
     for k in "${mnt}/boot"/{{vm,}linu{x,z},kernel}{,-*}; do
       [ -e "${k}" ] && echo "${k}"
     done | sort -V
