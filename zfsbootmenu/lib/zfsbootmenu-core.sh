@@ -936,15 +936,10 @@ find_be_kernels() {
       fi
     fi
   done <<<"$(
-    # Probe the loader rather than assuming a particular kexec-tools version.
-    # Screen out unrelated EFI applications; kexec validates the image.
-    if [ -d "${mnt}/boot/EFI/Linux" ] && kexec --help 2>&1 | grep -x 'uki' >/dev/null; then
+    # Boot Loader Specification Type #2 entries, with /boot on the BE.
+    if [ -n "${HAS_UKI}" ]; then
       for k in "${mnt}/boot/EFI/Linux/"*.efi; do
-        [ -f "${k}" ] && [ ! -L "${k}" ] || continue
-        [ "$( head -c 2 "${k}" )" = "MZ" ] || continue
-        head -c 4096 "${k}" | grep -aF '.linux' >/dev/null || continue
-        head -c 4096 "${k}" | grep -aF '.initrd' >/dev/null || continue
-        printf '%s\n' "${k}"
+        [ -f "${k}" ] && [ ! -L "${k}" ] && echo "${k}"
       done
     fi
     for k in "${mnt}/boot"/{{vm,}linu{x,z},kernel}{,-*}; do

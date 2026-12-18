@@ -29,8 +29,12 @@ Finding Kernels
 Although it may be possible to compile a kernel with built-in ZFS support that would be capable of booting from a ZFS
 root without an initramfs, this is not standard practice and would require considerable expertise. Consequently,
 ZFSBootMenu requires that a kernel be matched with an initramfs image before it will attempt to boot the kernel.
-When ``kexec --help`` lists the ``uki`` image type, ZFSBootMenu also looks for Unified Kernel Images in
-``/boot/EFI/Linux/*.efi`` on the scanned ZFS filesystem. An image stored only on a separately mounted EFI System
+
+On x86_64 and aarch64, building ZFSBootMenu with kexec-tools 2.0.31 or later enables UKI discovery.
+The `Boot Loader Specification <https://uapi-group.org/specifications/specs/boot_loader_specification/>`_
+places Type #2 entries in ``$BOOT/EFI/Linux/``. ZFSBootMenu uses ``/boot`` on each scanned ZFS filesystem
+as ``$BOOT`` and treats regular files matching ``/boot/EFI/Linux/*.efi`` as UKI candidates.
+An image stored only on a separately mounted EFI System
 Partition is not part of the boot environment or its snapshots. The image must contain both ``.linux`` and
 ``.initrd`` sections. Loading requires the ``kexec_file_load`` system call.
 

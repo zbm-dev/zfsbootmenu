@@ -75,6 +75,20 @@ zfsbootmenu_optional_modules=(
   "nls_cp437"
 )
 
+# kexec-tools 2.0.31 added the UKI loader on x86_64 and arm64.
+kexec_supports_uki() {
+  local version
+  case "${HOSTTYPE}" in
+    x86_64|aarch64) ;;
+    *) return 1 ;;
+  esac
+
+  version="$( kexec --version )" || return 1
+  [[ "${version}" =~ ^kexec-tools[[:space:]]+([0-9]+)\.([0-9]+)\.([0-9]+) ]] || return 1
+  (( BASH_REMATCH[1] > 2 || ( BASH_REMATCH[1] == 2 &&
+     ( BASH_REMATCH[2] > 0 || BASH_REMATCH[3] >= 31 ) ) ))
+}
+
 create_zbm_conf() {
   # Create core ZBM configuration file
 
@@ -113,6 +127,11 @@ create_zbm_conf() {
     has_raw=1
   fi
 
+  local has_uki
+  if kexec_supports_uki; then
+    has_uki=1
+  fi
+
   local has_column
   if command -v column >/dev/null 2>&1 ; then
     has_column=1
@@ -147,6 +166,7 @@ create_zbm_conf() {
 	export HAS_BORDER="${has_border}"
 	export HAS_COLUMN="${has_column}"
 	export HAS_COLORS="${has_colors}"
+	export HAS_UKI="${has_uki}"
 	export HAS_RAW="${has_raw}"
 	export ZBM_BUILDSTYLE="${ZBM_BUILDSTYLE}"
 	export ZBM_RELEASE_BUILD="${zfsbootmenu_release_build}"
