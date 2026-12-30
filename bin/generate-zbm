@@ -352,7 +352,8 @@ if ( enabled $config{EFI} ) {
 
   my $efi_target;
 
-  my $efi_prefix = sprintf( "%s/%s", $config{EFI}{ImageDir}, $runConf{kernel_prefix} );
+  my $efi_name = has_value( $config{EFI}{Prefix} ) ? $config{EFI}{Prefix} : $runConf{kernel_prefix};
+  my $efi_prefix = sprintf( "%s/%s", $config{EFI}{ImageDir}, $efi_name );
   Log("Setting \$efi_prefix: $efi_prefix");
 
   my $efi_versions = int $config{EFI}{Versions};

@@ -114,6 +114,10 @@ EFI
 
   The destination directory for unified EFI files.
 
+**Prefix**
+
+  The prefix to use for the names of unified EFI files. If not set, the kernel prefix (*Kernel.Prefix* or **--prefix**) is used.
+
 **Versions**
 
   Behaves similarly to *Components.Versions*, but acts on files matching the UEFI bundle naming scheme.
