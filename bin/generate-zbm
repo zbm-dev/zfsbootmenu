@@ -38,6 +38,7 @@ sub latestKernel;
 sub createInitramfs;
 sub createUEFIBundle;
 sub execute;
+sub runHooks;
 sub safeCopy;
 sub has_value;
 sub cleanupMount;
@@ -206,14 +207,7 @@ if ( has_value $config{Global}{BootMountPoint} ) {
   }
 }
 
-if ( has_value $config{Global}{PreHooksDir} and -d $config{Global}{PreHooksDir} ) {
-  while ( my $hook = <$config{Global}{PreHooksDir}/*> ) {
-    next unless -x $hook;
-    Log("Processing hook: $hook");
-    my @output = execute(qq($hook));
-    Log( \@output );
-  }
-}
+runHooks( $config{Global}{PreHooksDir}, "pre" );
 
 # Create a temp directory
 # It is automatically purged on program exit
@@ -499,14 +493,7 @@ if ( enabled $config{Components} ) {
   printf "Created kernel image %s\n",    $kernel_target;
 }
 
-if ( has_value $config{Global}{PostHooksDir} and -d $config{Global}{PostHooksDir} ) {
-  while ( my $hook = <$config{Global}{PostHooksDir}/*> ) {
-    next unless -x $hook;
-    Log("Processing hook: $hook");
-    my @output = execute(qq($hook));
-    Log( \@output );
-  }
-}
+runHooks( $config{Global}{PostHooksDir}, "post" );
 
 END {
   cleanupMount;
@@ -903,6 +890,29 @@ sub createInitramfs {
 
 sub execute {
   ( @_ = qx{@_ 2>&1}, $? >> 8 );
+}
+
+# Runs executable hooks from a dir, exit if any fail
+sub runHooks {
+  my ( $hookdir, $stage ) = @_;
+
+  return unless ( has_value $hookdir and -d $hookdir );
+
+  while ( my $hook = <$hookdir/*> ) {
+    next unless -x $hook;
+    Log("Processing $stage hook: $hook");
+
+    my @output = execute(qq($hook));
+    my $status = pop(@output);
+
+    if ( $status eq 0 ) {
+      Log( \@output );
+    } else {
+      print STDERR $_ foreach @output;
+      printf STDERR "%s hook %s failed with exit status %d\n", ucfirst($stage), $hook, $status;
+      exit $status;
+    }
+  }
 }
 
 sub safeCopy {
