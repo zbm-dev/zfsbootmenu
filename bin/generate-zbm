@@ -906,7 +906,7 @@ sub runHooks {
   return 0 unless ( has_value $hookdir and -d $hookdir );
 
   foreach my $hook ( glob("$hookdir/*") ) {
-    next unless -x $hook;
+    next unless -f $hook && -x _;
     Log("Processing $stage hook: $hook");
 
     my @output = execute(qq($hook));
