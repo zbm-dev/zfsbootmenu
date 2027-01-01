@@ -58,11 +58,11 @@ Global
 
 **PreHooksDir**
 
-  The path of the directory containing executables that should be executed after *BootMountPoint* has been mounted. Files in this directory should be **+x**, and are executed in the order returned by a shell glob. The exit code of each hook is ignored.
+  The path of the directory containing executables that should be executed after *BootMountPoint* has been mounted. Files in this directory should be **+x**, and are executed in the order returned by a shell glob. If a hook exits with a non-zero status, its output is printed, no further hooks are run, no images are generated, and **generate-zbm** exits with that status.
 
 **PostHooksDir**
 
-  The path of the directory containing executables that should be executed after all images have been created and any file pruning has taken place. Files in this directory should be **+x**, and are executed in the order returned by a shell glob. The exit code of each hook is ignored.
+  The path of the directory containing executables that should be executed after all images have been created and any file pruning has taken place. Files in this directory should be **+x**, and are executed in the order returned by a shell glob. If a hook exits with a non-zero status, its output is printed, no further hooks are run, and **generate-zbm** exits with that status.
 
 
 Kernel
