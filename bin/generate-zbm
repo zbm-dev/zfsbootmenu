@@ -207,7 +207,10 @@ if ( has_value $config{Global}{BootMountPoint} ) {
   }
 }
 
-runHooks( $config{Global}{PreHooksDir}, "pre" );
+my $pre_status = runHooks( $config{Global}{PreHooksDir}, "pre" );
+if ( $pre_status != 0 ) {
+  exit $pre_status;
+}
 
 # Create a temp directory
 # It is automatically purged on program exit
@@ -493,7 +496,10 @@ if ( enabled $config{Components} ) {
   printf "Created kernel image %s\n",    $kernel_target;
 }
 
-runHooks( $config{Global}{PostHooksDir}, "post" );
+my $post_status = runHooks( $config{Global}{PostHooksDir}, "post" );
+if ( $post_status != 0 ) {
+  exit $post_status;
+}
 
 END {
   cleanupMount;
@@ -892,11 +898,12 @@ sub execute {
   ( @_ = qx{@_ 2>&1}, $? >> 8 );
 }
 
-# Runs executable hooks from a dir, exit if any fail
+# Runs executable hooks from a dir
+# Fails early and returns the hook exit status, else 0
 sub runHooks {
   my ( $hookdir, $stage ) = @_;
 
-  return unless ( has_value $hookdir and -d $hookdir );
+  return 0 unless ( has_value $hookdir and -d $hookdir );
 
   while ( my $hook = <$hookdir/*> ) {
     next unless -x $hook;
@@ -910,9 +917,11 @@ sub runHooks {
     } else {
       print STDERR $_ foreach @output;
       printf STDERR "%s hook %s failed with exit status %d\n", ucfirst($stage), $hook, $status;
-      exit $status;
+      return $status;
     }
   }
+
+  return 0;
 }
 
 sub safeCopy {
